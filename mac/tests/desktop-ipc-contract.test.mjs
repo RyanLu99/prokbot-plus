@@ -86,6 +86,7 @@ test('desktop IPC probes require a trusted window, a declaration and an installe
   assert.equal(await call('readCanvasPageAccess', { locator: { canvasId: 'c' } }), null);
   assert.equal(await call('setCustomerViewMode', { mode: 'off' }), null);
   assert.equal(await call('getVoiceCallEngine'), 'window');
+  assert.deepEqual(await call('getCursorTeamInviteEligibility'), { kind: 'ineligible', reason: 'no_team' });
   const mirror = await call('getVoiceCallHostMirror');
   assert.deepEqual(mirror, { elapsedMs: 0, snapshot: { phase: 'idle', agentId: null, callId: null, startedAtMs: null,
     isMuted: false, isMicrophoneMissing: false, activity: 'quiet', turns: [], nudges: [], failure: null, fault: null } });

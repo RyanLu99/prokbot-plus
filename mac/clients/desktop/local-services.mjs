@@ -161,6 +161,8 @@ export async function createLocalServices(profile, window, { command, request, a
     getCursorSelectedTeam: () => ({ selectedTeamId: null, fallback: null }),
     listCursorTeamMemberships: () => [],
     listCursorTeamMembers: () => ({ members: [] }),
+    // The account menu asks on open; the official answer for a signed-in account without a team.
+    getCursorTeamInviteEligibility: () => ({ kind: 'ineligible', reason: 'no_team' }),
     getGrokBotInviteByEmailEligibility: () => "unknown",
     getCursorAvatar: () => null,
     getSandAccess: () => access,
