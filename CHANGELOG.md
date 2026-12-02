@@ -4,6 +4,10 @@
 
 Versions start at ProkBot Plus 1.0.0; upstream ProkBot releases are listed at the end. Full notes for each version are in its [release](https://github.com/ferretgeek/prokbot-plus/releases) and the commit history.
 
+## 未发布 / Unreleased
+
+- **官方版本记录 / Official release record**：官方 iOS 已到 1.29.0（2026-12-01 上架，更新说明只写了「Bug fixes and improvements」，仍要求 iOS 18.0 以上）。首页版本表和徽章已更新。本项目仍支持 1.28.0，已经装好的客户端不受影响；支持 1.29.0 需要已解密的 1.29.0 IPA 和 iPhone 实测，欢迎提供。Windows、Mac 和 Linux 仍是 1.6.0（2026-12-03 核对）。Official iOS is now 1.29.0 (released 2026-12-01; the release notes only say "Bug fixes and improvements", and it still requires iOS 18.0 or later). The homepage version table and badge are updated. This project still supports 1.28.0, and installed clients are unaffected; supporting 1.29.0 needs a decrypted 1.29.0 IPA and testing on an iPhone, and contributions are welcome. Windows, Mac and Linux remain at 1.6.0 (checked 2026-12-03).
+
 ## ProkBot Plus 1.21.0 (2026-12-02)
 
 桌面客户端适配官方 1.6.0（Windows x64、macOS Apple 芯片与 Intel、Linux x64 与 ARM64）。官方在 1.4.0 之后很快发布了 1.5.0 和 1.6.0，这次直接适配 1.6.0。要用 1.6.0，用新的 Windows、Mac 或 Linux 包重新生成客户端；Host、iOS、Android 和网页版不变。Linux x64 版已在 Ubuntu 24.04 的容器里（虚拟显示）实际运行，逐项测了配对、对话、打断、附件、重连、吊销、设置、资料库、连接应用、本机命令、对外连接，并接测试用的语音服务和虚拟麦克风测了语音通话与听写；Windows 和 Mac 版通过了补丁回放和生成校验，还没有实际运行。Desktop clients now support the official 1.6.0 (Windows x64, macOS Apple Silicon and Intel, Linux x64 and ARM64). The official 1.5.0 and 1.6.0 followed 1.4.0 within a day, so this release goes straight to 1.6.0. To use 1.6.0, rebuild the client with the new Windows, Mac or Linux package; the Host, iOS, Android and the web client are unchanged. The Linux x64 client was run on Ubuntu 24.04 in a container with a virtual display and tested item by item: pairing, chat, interrupting, attachments, reconnection, revocation, settings, the library, connectors, local commands and outgoing connections, plus voice calls and dictation against a test voice service with a virtual microphone; the Windows and Mac clients passed the recipe replay and build checks but have not been run yet.
