@@ -67,6 +67,7 @@ $old = Join-Path $env:LOCALAPPDATA 'Programs\Grok Bot Local'
 ## 维护
 
 - `patchers/desktop/original.mjs`：从官方安装包中切出 `app-64.7z` 并解压，Android 补丁也用它。
+- `patch.mjs --verify-only` 只在临时目录核对原包并回放 recipe，不生成文件。生成客户端需要 Windows，`--verify-only` 在 Linux 和 macOS 上也能运行（需要 7-Zip 或 bsdtar），可在其他系统上校验发布包。
 - `tools/desktop-recipes/`：`build.mjs` 按 `spec.mjs` 中的锚点修改，从官方 1.6.0 原包生成 Windows、macOS ARM64、macOS Intel、Linux x64 和 Linux ARM64（`--target windows|mac-arm64|mac-x64|linux-x64|linux-arm64`）五套 recipe；锚点必须在原文件中唯一。`extensions/` 是追加到原版模块里的本项目代码。加 `--check` 时只校验已提交的 recipe 能逐字节重现。
 - `patchers/desktop/1.4.0/`、`patchers/desktop/1.3.0/`、`patchers/desktop/1.2.3/`、`patchers/desktop/1.1.0/` 与 `patchers/desktop/0.71.2/`：回退版本的固定输入和 recipe；1.4.0 的 recipe 由提交 `f3d604b` 的 `spec.mjs` 生成，1.3.0 的由提交 `e31358d` 的生成，1.2.3 的由提交 `41c836b` 的生成，1.1.0 与 0.71.2 同时供 Android 与网页版使用。补丁按 `supported.json` 中的大小和 SHA-256 识别 `--source` 的版本。
 - `installer/`：安装器源码（仅 Go 标准库），`go build -trimpath -ldflags="-H=windowsgui -s -w" -o ../dist/installer/grokbot-setup-stub.exe .`
