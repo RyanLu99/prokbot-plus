@@ -31,7 +31,8 @@ export const experiments = {
     sand_voice_resumption: false,
     // Spotlight runs in an official window this client never opens. 1.4.0 dropped the platform
     // check on its settings row, so this gate alone hides it; with the gate off the official main
-    // process also runs voice calls in the app window rather than the voice-host window.
+    // process also runs voice calls in the app window rather than the voice-host window. 1.6.0
+    // adds a Spotlight card to the Mac sidebar under the same gate.
     sand_desktop_spotlight: false,
   },
   dynamicConfigs: {},
