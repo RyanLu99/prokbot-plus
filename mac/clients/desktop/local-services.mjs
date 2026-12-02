@@ -164,6 +164,9 @@ export async function createLocalServices(profile, window, { command, request, a
     listCursorTeamMembers: () => ({ members: [] }),
     // The account menu asks on open; the official answer for a signed-in account without a team.
     getCursorTeamInviteEligibility: () => ({ kind: 'ineligible', reason: 'no_team' }),
+    // 1.6.0 settings ask on open. The official client asks the cloud service for a signed-in
+    // account; its answer without one is ineligible, so no personal plan invite is offered.
+    getCursorPersonalPlanInviteEligibility: () => ({ kind: 'ineligible' }),
     getGrokBotInviteByEmailEligibility: () => "unknown",
     getCursorAvatar: () => null,
     getSandAccess: () => access,
