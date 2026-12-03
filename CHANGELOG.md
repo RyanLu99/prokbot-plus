@@ -4,6 +4,10 @@
 
 Versions start at ProkBot Plus 1.0.0; upstream ProkBot releases are listed at the end. Full notes for each version are in its [release](https://github.com/ferretgeek/prokbot-plus/releases) and the commit history.
 
+## 未发布 / Unreleased
+
+- **远端 MCP 404 会话恢复 / Remote MCP 404 session recovery**：远端 Streamable HTTP / SSE MCP 服务重启导致旧会话返回 HTTP 404 时，`ConnectorMcp` 会丢弃失效会话、重连并仅重试一次工具发现或调用；非 404 错误（如 500 或超时）绝不重放调用，避免重复执行有副作用的操作。只需更新 Host。When a remote Streamable HTTP or SSE MCP server restarts and rejects a stale session with HTTP 404, `ConnectorMcp` now evicts the expired session, reconnects and retries tool discovery or the call once; non-404 errors (such as 500 or timeouts) are never replayed so side-effecting calls do not run twice. Only the Host needs updating.
+
 ## ProkBot Plus 1.22.0 (2026-12-03)
 
 在 Bot 私聊里发送 `/compact` 就能压缩它的上下文。只有 Host 需要更新；各客户端与 1.21.0 相同。这个功能通过了单元测试，也在真实的官方 Host 库上做了集成检查，但还没有在运行中的 Host 上用客户端实际试过。Send `/compact` in a Bot's direct chat to summarize its context. Only the Host needs updating; every client is the same as 1.21.0. The feature passed unit tests and integration checks against the real official Host library, but has not yet been tried with a client on a running Host.
