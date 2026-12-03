@@ -4,6 +4,10 @@
 
 Versions start at ProkBot Plus 1.0.0; upstream ProkBot releases are listed at the end. Full notes for each version are in its [release](https://github.com/ferretgeek/prokbot-plus/releases) and the commit history.
 
+## 未发布 / Unreleased
+
+- **自动审查 / Auto-review**：可单独选择模型档案和思考强度。未设置时照旧使用全局主模型，9 秒截止不变。Choose a dedicated model profile and reasoning effort for auto-review. Unset configurations keep the global primary model and the 9-second deadline.
+
 ## ProkBot Plus 1.23.0 (2026-12-04)
 
 桌面客户端适配官方 1.7.0（Windows x64、macOS Apple 芯片与 Intel、Linux x64 与 ARM64）。要用 1.7.0，用新的 Windows、Mac 或 Linux 包重新生成客户端；Host、iOS、Android 和网页版不变，Host 与 1.22.2 相同。Linux x64 版在虚拟显示里实际运行过，连的是测试用 Host（真实的 Host 服务加上返回演示数据的 Bot 核心），测了配对、发消息、设置各页、连接设置、实时语音开关、连接应用、Bot 设置和资料库上传；没有接真实的 Bot 运行环境，语音通话、远程桌面和本机命令也没测。Windows 和 Mac 版通过了补丁回放和生成校验，还没有实际运行。Desktop clients now support the official 1.7.0 (Windows x64, macOS Apple Silicon and Intel, Linux x64 and ARM64). To use 1.7.0, rebuild the client with the new Windows, Mac or Linux package; the Host, iOS, Android and the web client are unchanged, and the Host is the same as in 1.22.2. The Linux x64 client was run with a virtual display against a test Host (the real Host server in front of a Bot core that answers with demo data) and tested for pairing, sending a message, every settings page, the connection dialog, the realtime voice switch, connected apps, Bot settings and uploading to the library; it was not connected to a real Bot runtime, and voice calls, the remote desktop and local commands were not tested. The Windows and Mac clients passed the recipe replay and build checks but have not been run yet.
