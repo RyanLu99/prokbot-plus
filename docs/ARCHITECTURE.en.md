@@ -244,7 +244,7 @@ The official iOS client is a React Native app. An injected dynamic library (Obje
 <a id="voice"></a>
 ### Voice, push and access from outside
 
-- **Live calls**: the official call interface is kept, and each exchange becomes three steps: recognition turns speech into text, the current Bot answers with its own model, and speech synthesis reads it out.
+- **Live calls**: the official call interface is kept, and each exchange becomes three steps: recognition turns speech into text, the current Bot answers with its own model, and speech synthesis reads it out. On a call turn the Bot answers in plain text instead of posting to the chat; once voice is enabled on the admin page, the Host says so at the end of the Bot's base prompt (customized base prompts included). If a model still posts its answer to the chat and leaves no plain text, the Host reads out the text that turn posted (not while the Bot is busy with other work).
 - **Push**: the Host can send to APNs directly (with an Apple developer account that has push rights and a .p8 key); otherwise it uses Bark.
 - **Access from outside**: LAN, VPN, an HTTPS reverse proxy or the built-in Tailcat. Tailcat is based on Tailscale's open-source networking component and is built into the clients, the Host and the execution computer; copy a link or scan a code to connect, without a Tailscale account.
 

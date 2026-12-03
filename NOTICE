@@ -149,6 +149,12 @@ Modifications made in ProkBot Plus (2026-11-07 to 2026-12-03)
    - Remote MCP connectors evict expired HTTP 404 sessions and reconnect once
      for tool discovery and calls while never replaying non-404 errors
      (host/server/connectors-mcp.mjs).
+   - Voice-call turns reach the caller: while voice calls are enabled, the
+     parent base prompt states that a hidden voice-call request is answered
+     in plain text (host/runtime/prompt-runtime.mjs); the empty-response retry
+     stays off for those turns, as in the original Host (turn-continuity.mjs);
+     and chat text that a voice turn sent instead of plain text is spoken
+     (host/server/voice-host.mjs).
 
 8. Linux deployment, ARM64, backup and recovery
    - host/deploy.py and host/release/: one operator entry point for checks,
@@ -285,8 +291,8 @@ Modifications made in ProkBot Plus (2026-11-07 to 2026-12-03)
       (excluding bookkeeping tools such as update_state and TodoWrite) with
       bounded closing continuations (up to 2); enable in-loop
       empty/missing-SendToUser retries for normal user turns only (excluding
-      subagents, isSilenceAllowed runs and group-member turns) capped at 2 per
-      turn; map output length truncation to OutputTokensLimitExceededError for
+      subagents, isSilenceAllowed runs, group-member turns and, since 1.22.2,
+      voice-call turns) capped at 2 per turn; map output length truncation to OutputTokensLimitExceededError for
       one automatic continuation per step while preserving the truncation
       error; and keep live session activity populated at turn start and across
       mid-turn SendToUser updates so clients consistently display working state.
