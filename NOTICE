@@ -118,6 +118,11 @@ Modifications made in ProkBot Plus (2026-11-07 to 2026-12-02)
      the rewritten model page, guarded manual summarization
      (host-summarize.mjs), threshold compaction and rejection of malformed
      provider function names (model-rejection-guard.mjs).
+   - Sending /compact on its own in a Bot's direct chat runs the same manual
+     summarization without a model turn and without interrupting a running
+     task; the command and its result stay out of the model context
+     (host/runtime/chat-commands.mjs, wired in host.mjs and
+     recovered-host-execution.mjs).
 
 6. Auto review, web and image tools
    - Auto review retries once on a malformed classification and logs failures
