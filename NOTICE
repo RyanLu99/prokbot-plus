@@ -146,6 +146,9 @@ Modifications made in ProkBot Plus (2026-11-07 to 2026-12-02)
    - The Host patch build verifies each prepared reliability file against its
      protected manifest; the Harness turn-run recipe passes the Bot ID to the
      main and summarization sessions.
+   - Remote MCP connectors evict expired HTTP 404 sessions and reconnect once
+     for tool discovery and calls while never replaying non-404 errors
+     (host/server/connectors-mcp.mjs).
 
 8. Linux deployment, ARM64, backup and recovery
    - host/deploy.py and host/release/: one operator entry point for checks,
