@@ -4,9 +4,11 @@
 
 Versions start at ProkBot Plus 1.0.0; upstream ProkBot releases are listed at the end. Full notes for each version are in its [release](https://github.com/ferretgeek/prokbot-plus/releases) and the commit history.
 
-## 未发布 / Unreleased
+## ProkBot Plus 1.22.1 (2026-12-03)
 
-- **远端 MCP 404 会话恢复 / Remote MCP 404 session recovery**：远端 Streamable HTTP / SSE MCP 服务重启导致旧会话返回 HTTP 404 时，`ConnectorMcp` 会丢弃失效会话、重连并仅重试一次工具发现或调用；非 404 错误（如 500 或超时）绝不重放调用，避免重复执行有副作用的操作。只需更新 Host。When a remote Streamable HTTP or SSE MCP server restarts and rejects a stale session with HTTP 404, `ConnectorMcp` now evicts the expired session, reconnects and retries tool discovery or the call once; non-404 errors (such as 500 or timeouts) are never replayed so side-effecting calls do not run twice. Only the Host needs updating.
+修复远端 MCP 服务重启后连接器一直报错、要重启 Host 才能恢复的问题。只有 Host 需要更新；各客户端与 1.21.0 相同。修复通过了单元测试（用真实的 MCP SDK 和模拟的远端服务），还没有在运行中的 Host 上用真实 MCP 服务试过。Fixes connectors that kept failing after a remote MCP server restarted until the Host was restarted. Only the Host needs updating; every client is the same as 1.21.0. The fix passed unit tests (with the real MCP SDK and simulated remote servers), but has not yet been tried with a real MCP server on a running Host.
+
+- **远端 MCP 服务重启后自动重连 / Reconnect after a remote MCP server restarts**（[#32](https://github.com/ferretgeek/prokbot-plus/pull/32)，感谢 toRolex / thanks to toRolex）：远端 Streamable HTTP 或 SSE MCP 服务重启后，旧会话会被服务端以 HTTP 404 拒绝，Host 以前一直复用这个失效会话，之后每次调用工具都失败，刷新工具列表也报错。现在收到明确的 HTTP 404 时会丢掉旧会话、重新连接，并且只重试一次工具列表或这次调用（按 MCP 规范，404 表示服务端没有处理这个请求）；其他错误（如 500、超时、MCP 协议错误）仍然不会自动重试，避免有副作用的操作执行两次。同时发出的几个调用一起遇到 404 时，会共用新会话，不会互相中断。只需更新 Host。After a remote Streamable HTTP or SSE MCP server restarted, it rejected the old session with HTTP 404, but the Host kept reusing that dead session, so every later tool call failed and refreshing the tool list errored. Now an explicit HTTP 404 drops the old session, reconnects and retries the tool list or that call once (per the MCP spec, a 404 means the server did not process the request); other errors (such as 500, timeouts or MCP protocol errors) are still never retried automatically, so side-effecting operations do not run twice. Several calls that hit the 404 together share the new session and do not interrupt each other. Only the Host needs updating.
 
 ## ProkBot Plus 1.22.0 (2026-12-03)
 
