@@ -4,6 +4,13 @@
 
 Versions start at ProkBot Plus 1.0.0; upstream ProkBot releases are listed at the end. Full notes for each version are in its [release](https://github.com/ferretgeek/prokbot-plus/releases) and the commit history.
 
+## ProkBot Plus 1.22.2 (2026-12-03)
+
+修复实时语音通话里 Bot 把回答发到聊天、通话没有声音的问题。只有 Host 需要更新；各客户端与 1.21.0 相同。修复通过了单元测试和在真实官方 Host 库上的集成检查，还没有在运行中的 Host 上实际打过电话。Fixes live voice calls where the Bot posted its answer to the chat and the call stayed silent. Only the Host needs updating; every client is the same as 1.21.0. The fix passed unit tests and integration checks against the real official Host library, but has not yet been tried in a real call on a running Host.
+
+- **通话里的回答能听到了 / Call answers are spoken**（[#34](https://github.com/ferretgeek/prokbot-plus/issues/34)，感谢 toRolex 的详细排查 / thanks to toRolex for the detailed investigation）：Bot 的基础提示词要求所有回复都走 SendToUser，官方只在每个通话回合的隐藏提示里要求改用纯文本。有些模型更听系统提示词，就把回答发到了聊天里，Host 拿不到纯文本，也就不会合成语音。现在管理页开启语音后，Host 会在 Bot 基础提示词的末尾写明通话回合用纯文本回答（自定义过的基础提示词同样生效，关掉语音后去掉）；通话回合不再做空回复重试，和官方一致；模型仍把回答发到聊天、没有留下纯文本时，Host 读出这一轮发到聊天里的文字（最多 4000 字，在句末截断；Bot 同时还在忙别的事时不读，免得读错）。只需更新 Host。The Bot's base prompt routes every reply through SendToUser, and the official Host asks for plain text only in the hidden prompt of each call turn. Some models follow the system prompt instead and posted the answer to the chat, so the Host had no plain text to synthesize. Now, once voice is enabled on the admin page, the Host adds to the end of the Bot's base prompt that a call turn is answered in plain text (customized base prompts included; it goes away when voice is turned off); call turns no longer get the empty-response retry, as in the official Host; and if a model still posts its answer to the chat and leaves no plain text, the Host reads out the text that turn posted (up to 4,000 characters, cut at the end of a sentence; not while the Bot is still busy with other work, so it never reads the wrong message). Only the Host needs updating.
+- **已知问题 / Known issue**：Bot 还没回答时，如果麦克风收到的杂音被识别成空文字，正在等的回答会被取消，之后修复。While the Bot has not answered yet, microphone noise that is transcribed as empty text cancels the answer being waited on; this will be fixed later.
+
 ## ProkBot Plus 1.22.1 (2026-12-03)
 
 修复远端 MCP 服务重启后连接器一直报错、要重启 Host 才能恢复的问题。只有 Host 需要更新；各客户端与 1.21.0 相同。修复通过了单元测试（用真实的 MCP SDK 和模拟的远端服务），还没有在运行中的 Host 上用真实 MCP 服务试过。Fixes connectors that kept failing after a remote MCP server restarted until the Host was restarted. Only the Host needs updating; every client is the same as 1.21.0. The fix passed unit tests (with the real MCP SDK and simulated remote servers), but has not yet been tried with a real MCP server on a running Host.
