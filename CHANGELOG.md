@@ -4,6 +4,10 @@
 
 Versions start at ProkBot Plus 1.0.0; upstream ProkBot releases are listed at the end. Full notes for each version are in its [release](https://github.com/ferretgeek/prokbot-plus/releases) and the commit history.
 
+## 未发布 / Unreleased
+
+- **官方版本记录 / Official release record**：官方 iOS 已到 1.30.0（2026-12-04 上架，更新说明只写了「Bug fixes and improvements」，仍要求 iOS 18.0 以上）。首页版本表和徽章已更新。本项目仍支持 1.28.0，已经装好的客户端不受影响；支持新版需要已解密的 1.30.0 IPA 和 iPhone 实测，欢迎提供。Windows、Mac 和 Linux 仍是 1.7.0（2026-12-05 核对）。Official iOS is now 1.30.0 (released 2026-12-04; the release notes only say "Bug fixes and improvements", and it still requires iOS 18.0 or later). The homepage version table and badge are updated. This project still supports 1.28.0, and installed clients are unaffected; supporting the new version needs a decrypted 1.30.0 IPA and testing on an iPhone, and contributions are welcome. Windows, Mac and Linux remain at 1.7.0 (checked 2026-12-05).
+
 ## ProkBot Plus 1.24.0 (2026-12-04)
 
 自动审查可以单独选模型和思考强度了。只有 Host 需要更新；各客户端与 1.23.0 相同。改动通过了单元测试和管理页的浏览器测试（模拟的模型服务），还没有在运行中的 Host 上用真实模型试过。Auto-review can now use its own model and reasoning effort. Only the Host needs updating; every client is the same as 1.23.0. The change passed unit tests and admin page browser tests (with simulated model services), but has not yet been tried with a real model on a running Host.
