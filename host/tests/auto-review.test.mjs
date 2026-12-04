@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { createLocalClassifier } from '../runtime/host-auto-review.mjs';
+import { configureAutoReviewDeadline, createLocalClassifier, readAutoReviewTimeoutMs, startLocalAutoReview } from '../runtime/host-auto-review.mjs';
 
 const tool = { type: 'function', function: { name: 'classify', description: 'Classify the action',
   parameters: { type: 'object', required: ['decision', 'reason', 'blocked_effect'], properties: {
@@ -257,4 +257,62 @@ test('an explicit review effort is not stripped on a provider compatibility erro
     await assert.rejects(instance.execute(undefined, args), { status: 400 });
     assert.equal(requests, 1, apiFormat);
   }
+});
+
+test('GROKBOT_AUTO_REVIEW_TIMEOUT_SECONDS sets the local deadline and rejects values outside 5-120 s', () => {
+  const warnings = [];
+  const log = message => warnings.push(message);
+  assert.equal(readAutoReviewTimeoutMs({}, { log }), 9_000);
+  assert.equal(readAutoReviewTimeoutMs({ GROKBOT_AUTO_REVIEW_TIMEOUT_SECONDS: ' ' }, { log }), 9_000);
+  assert.equal(readAutoReviewTimeoutMs({ GROKBOT_AUTO_REVIEW_TIMEOUT_SECONDS: '30' }, { log }), 30_000);
+  assert.equal(readAutoReviewTimeoutMs({ GROKBOT_AUTO_REVIEW_TIMEOUT_SECONDS: ' 5 ' }, { log }), 5_000);
+  assert.equal(readAutoReviewTimeoutMs({ GROKBOT_AUTO_REVIEW_TIMEOUT_SECONDS: '120' }, { log }), 120_000);
+  assert.equal(warnings.length, 0);
+  for (const invalid of ['4', '121', '0', '-10', '9.5', '30s', 'abc']) {
+    assert.equal(readAutoReviewTimeoutMs({ GROKBOT_AUTO_REVIEW_TIMEOUT_SECONDS: invalid }, { log }), 9_000, invalid);
+  }
+  assert.equal(warnings.length, 7);
+  assert.match(warnings[0], /ignoring invalid GROKBOT_AUTO_REVIEW_TIMEOUT_SECONDS="4" \(expected 5-120\); using 9/);
+});
+
+test('the original classifier timeout is kept one second behind the local deadline', () => {
+  const floors = [], warnings = [];
+  const patched = { setSmartModeClassifierTimeoutFloorMs: value => floors.push(value) };
+  assert.equal(configureAutoReviewDeadline(patched, {}), 9_000);
+  assert.equal(configureAutoReviewDeadline(patched, { GROKBOT_AUTO_REVIEW_TIMEOUT_SECONDS: '30' }), 30_000);
+  assert.deepEqual(floors, [10_000, 31_000]);
+  // A library without the recipe hook would still stop at 10 s, so a longer deadline is not used.
+  const log = message => warnings.push(message);
+  assert.equal(configureAutoReviewDeadline({}, { GROKBOT_AUTO_REVIEW_TIMEOUT_SECONDS: '30' }, { log }), 9_000);
+  assert.equal(configureAutoReviewDeadline({}, { GROKBOT_AUTO_REVIEW_TIMEOUT_SECONDS: '6' }, { log }), 6_000);
+  assert.equal(warnings.length, 1);
+  assert.match(warnings[0], /cannot extend the original classifier timeout; using 9 s/);
+});
+
+test('startLocalAutoReview gives the configured deadline to the classifier it creates', async t => {
+  let options;
+  const floors = [], logs = [], timeouts = [];
+  const serviceLibrary = { ...library, setSmartModeClassifierTimeoutFloorMs: value => floors.push(value),
+    AutoReviewService: class {
+      constructor(value) { options = value; }
+      stop() {}
+      sweepStaleAwaitingBadges() {}
+    } };
+  const context = { host: { log: message => logs.push(message) }, onStop() {},
+    deps: { auth: {}, settings: {}, telemetry: { logs: {} }, transcript: { createAwaitingStateSink() {},
+      listAgentIds: () => [], expireAllPendingAutoReviewApprovalCards: async () => {} } } };
+  const usageDirectory = await mkdtemp(join(tmpdir(), 'review-start-'));
+  t.after(() => rm(usageDirectory, { recursive: true, force: true }));
+  startLocalAutoReview(context, serviceLibrary, { apiFormat: 'anthropic', baseUrl: 'https://api.example.com', apiKey: 'k',
+    model: 'm', usageDirectory }, { env: { GROKBOT_AUTO_REVIEW_TIMEOUT_SECONDS: '45' } });
+  assert.deepEqual(floors, [46_000]);
+  assert.deepEqual(logs, ['Local auto-review deadline 45 s']);
+  const originalTimeout = AbortSignal.timeout;
+  t.mock.method(AbortSignal, 'timeout', ms => { timeouts.push(ms); return originalTimeout.call(AbortSignal, ms); });
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => valid();
+  t.after(() => { globalThis.fetch = originalFetch; });
+  const result = await options.createClassifierExecutor().execute(undefined, args);
+  assert.equal(result.result.value.decision, 1);
+  assert.deepEqual(timeouts, [45_000]);
 });

@@ -6,9 +6,13 @@ import { responsesEndpoint, responsesUsage } from './openai-responses.mjs';
 import { explicitEffort, postWithFallback } from './model-common.mjs';
 
 const OUTPUT_LIMIT = 16_000;
-// The shipped Host gives each classification 10 s and reports a timeout as an error without an
-// approval card. Answer BLOCK shortly before that instead, so the user can still decide.
+// The shipped Host gives each classification 10 s (some entries 15 s) and reports a timeout as an
+// error without an approval card. Answer BLOCK shortly before that instead, so the user can still
+// decide. GROKBOT_AUTO_REVIEW_TIMEOUT_SECONDS moves this deadline; the Host recipe then keeps the
+// original timeout at least OUTER_TIMEOUT_MARGIN_MS behind it.
 const DECISION_DEADLINE_MS = 9_000;
+const OUTER_TIMEOUT_MARGIN_MS = 1_000;
+const TIMEOUT_SECONDS = { min: 5, max: 120 };
 const DEADLINE_REASON = '自动审查没能及时判断这个操作是否安全，需要你看过后批准才能运行';
 // Keep the original selection order in auto mode.
 function reviewEffort(config, fallback) {
@@ -177,7 +181,35 @@ export function createLocalClassifier(config, library,
   };
 }
 
-export function startLocalAutoReview(context, library, config) {
+/** Local review deadline in ms from GROKBOT_AUTO_REVIEW_TIMEOUT_SECONDS (default 9 s). */
+export function readAutoReviewTimeoutMs(env = process.env, { log = message => console.warn(message) } = {}) {
+  const raw = env?.GROKBOT_AUTO_REVIEW_TIMEOUT_SECONDS;
+  if (raw === undefined || (typeof raw === 'string' && raw.trim() === '')) return DECISION_DEADLINE_MS;
+  const seconds = typeof raw === 'string' && /^\d+$/.test(raw.trim()) ? Number.parseInt(raw.trim(), 10) : NaN;
+  if (!(seconds >= TIMEOUT_SECONDS.min && seconds <= TIMEOUT_SECONDS.max)) {
+    log(`[auto-review] ignoring invalid GROKBOT_AUTO_REVIEW_TIMEOUT_SECONDS=${JSON.stringify(raw)} ` +
+      `(expected ${TIMEOUT_SECONDS.min}-${TIMEOUT_SECONDS.max}); using ${DECISION_DEADLINE_MS / 1000}`);
+    return DECISION_DEADLINE_MS;
+  }
+  return seconds * 1000;
+}
+
+/** Choose the local deadline and keep the original per-classification timeout behind it. */
+export function configureAutoReviewDeadline(library, env = process.env, { log = message => console.warn(message) } = {}) {
+  const deadline = readAutoReviewTimeoutMs(env, { log });
+  if (typeof library.setSmartModeClassifierTimeoutFloorMs === 'function') {
+    library.setSmartModeClassifierTimeoutFloorMs(deadline + OUTER_TIMEOUT_MARGIN_MS);
+    return deadline;
+  }
+  if (deadline <= DECISION_DEADLINE_MS) return deadline;
+  log(`[auto-review] this Host build cannot extend the original classifier timeout; using ${DECISION_DEADLINE_MS / 1000} s`);
+  return DECISION_DEADLINE_MS;
+}
+
+export function startLocalAutoReview(context, library, config, { env = process.env } = {}) {
+  const log = message => context.host.log(message);
+  const decisionDeadlineMs = configureAutoReviewDeadline(library, env, { log });
+  if (decisionDeadlineMs !== DECISION_DEADLINE_MS) log(`Local auto-review deadline ${decisionDeadlineMs / 1000} s`);
   const service = new library.AutoReviewService({
     auth: context.deps.auth,
     experiments: { checkFeatureGate: () => true },
@@ -186,7 +218,7 @@ export function startLocalAutoReview(context, library, config) {
     awaitingSink: context.deps.transcript.createAwaitingStateSink(),
     transcript: context.deps.transcript,
     hostGeneration: randomUUID(), localMode: 'enforce',
-    createClassifierExecutor: () => createLocalClassifier(config, library, { log: message => context.host.log(message) }),
+    createClassifierExecutor: () => createLocalClassifier(config, library, { log, decisionDeadlineMs }),
   });
   context.onStop(() => service.stop());
   const startedAt = Date.now();

@@ -15,7 +15,7 @@ modifications below. The noncommercial conditions also apply to everything
 ProkBot Plus adds; none of it is offered under terms that allow commercial use.
 CHANGELOG.md lists the changes by release.
 
-Modifications made in ProkBot Plus (2026-11-07 to 2026-12-04)
+Modifications made in ProkBot Plus (2026-11-07 to 2026-12-05)
 --------------------------------------------------------------
 
 1. Windows x64 client (new)
@@ -136,6 +136,14 @@ Modifications made in ProkBot Plus (2026-11-07 to 2026-12-04)
    - When the configured model reaches no decision within 9 s, the local
      classifier answers BLOCK so the user gets an approval card instead of
      the official Host's 10 s timeout error (host/runtime/host-auto-review.mjs).
+   - GROKBOT_AUTO_REVIEW_TIMEOUT_SECONDS (5-120, default 9) moves that local
+     deadline. The recipes of both Host libraries (host-library.cjs and the
+     release-reliability host-library-reliable.cjs, with host-library
+     provenance and the release-reliability manifest) add
+     setSmartModeClassifierTimeoutFloorMs, so the official per-classification
+     timeout ends at least 1 s after the deadline; the default leaves the
+     official 10 s and 15 s unchanged (host/runtime/host-auto-review.mjs,
+     host/release/compose.yaml and compose.host.yaml, host/recipes/host/).
    - Native web tools fall back to automatic tool choice when a model rejects a
      forced tool call; parallel searches succeed when one call succeeds
      (host/runtime/web-services.mjs).
