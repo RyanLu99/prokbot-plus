@@ -105,11 +105,11 @@ export function createModelPage({ api, toast, busy, refresh }) {
       </section>
       <section class="section"><div class="section-head"><h2 class="section-title">默认路由</h2></div><div id="model-default-route" class="card"></div></section>
       <section class="section"><div class="section-head"><h2 class="section-title">自动审查</h2></div>
-        <div class="review-route">
+        <div class="card review-route">
           <label class="row"><span class="row-title">审查模型</span><select id="model-review-profile"></select></label>
-          <p id="model-review-destination" role="status" hidden></p>
+          <p id="model-review-destination" class="hint" role="status" hidden></p>
           <label class="row"><span class="row-title">思考强度</span><select id="model-review-effort"></select></label>
-          <p id="model-review-effort-warning" role="status" hidden></p>
+          <p id="model-review-effort-warning" class="hint" role="status" hidden></p>
         </div>
       </section>
       <section class="section"><div class="section-head"><h2 class="section-title">Bot 路由</h2><div class="section-actions"><button id="refresh-model-bots" class="icon-btn" type="button" aria-label="刷新 Bot"></button></div></div><div id="model-bot-routes" class="card"></div></section>
