@@ -7,6 +7,7 @@ Versions start at ProkBot Plus 1.0.0; upstream ProkBot releases are listed at th
 ## 未发布 / Unreleased
 
 - **自动审查 / Auto-review**：可单独选择模型档案和思考强度。未设置时照旧使用全局主模型，9 秒截止不变。Choose a dedicated model profile and reasoning effort for auto-review. Unset configurations keep the global primary model and the 9-second deadline.
+- **Host 测试 / Host tests**：上下文缓存用例等待指定观测写入后再断言，不再假定落盘会在 60 毫秒内完成。运行时不变。Context cache tests wait for the expected observation instead of assuming it is written within 60 ms. Runtime behavior is unchanged.
 
 ## ProkBot Plus 1.23.0 (2026-12-04)
 
