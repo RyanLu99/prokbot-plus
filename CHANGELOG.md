@@ -4,9 +4,11 @@
 
 Versions start at ProkBot Plus 1.0.0; upstream ProkBot releases are listed at the end. Full notes for each version are in its [release](https://github.com/ferretgeek/prokbot-plus/releases) and the commit history.
 
-## 未发布 / Unreleased
+## ProkBot Plus 1.24.0 (2026-12-04)
 
-- **自动审查 / Auto-review**：可单独选择模型档案和思考强度。未设置时照旧使用全局主模型，9 秒截止不变。Choose a dedicated model profile and reasoning effort for auto-review. Unset configurations keep the global primary model and the 9-second deadline.
+自动审查可以单独选模型和思考强度了。只有 Host 需要更新；各客户端与 1.23.0 相同。改动通过了单元测试和管理页的浏览器测试（模拟的模型服务），还没有在运行中的 Host 上用真实模型试过。Auto-review can now use its own model and reasoning effort. Only the Host needs updating; every client is the same as 1.23.0. The change passed unit tests and admin page browser tests (with simulated model services), but has not yet been tried with a real model on a running Host.
+
+- **自动审查 / Auto-review**（[#35](https://github.com/ferretgeek/prokbot-plus/pull/35)，感谢 toRolex / thanks to toRolex）：在管理页「对话模型」的「自动审查」里可单独选择模型档案和思考强度，专用档案不跟随 Bot 路由和备用模型。未设置时照旧使用全局主模型，9 秒截止不变。Choose a dedicated model profile and reasoning effort under Auto-review on the Chat model page; a dedicated profile does not follow Bot routes or backup models. Unset configurations keep the global primary model and the 9-second deadline.
 - **Host 测试 / Host tests**：上下文缓存用例等待指定观测写入后再断言，不再假定落盘会在 60 毫秒内完成。运行时不变。Context cache tests wait for the expected observation instead of assuming it is written within 60 ms. Runtime behavior is unchanged.
 
 ## ProkBot Plus 1.23.0 (2026-12-04)
