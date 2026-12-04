@@ -84,3 +84,5 @@
 .file-picker { display: inline-flex; align-items: center; gap: 10px; min-width: 0; max-width: 100%; }
 .row > .file-picker { flex: 0 1 300px; }
 .file-name { overflow: hidden; color: var(--sand-text-tertiary); font: var(--text-body2); text-overflow: ellipsis; white-space: nowrap; }
+.review-route > .row { padding-inline: 0; border-top: 1px solid var(--sand-border-secondary-translucent); }
+.review-route > p { margin: 0 0 8px; color: var(--sand-text-warn-primary); font: var(--text-body2); }
