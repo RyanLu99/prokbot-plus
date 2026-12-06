@@ -4,7 +4,9 @@
 
 Versions start at ProkBot Plus 1.0.0; upstream ProkBot releases are listed at the end. Full notes for each version are in its [release](https://github.com/ferretgeek/prokbot-plus/releases) and the commit history.
 
-## 未发布 / Unreleased
+## ProkBot Plus 1.25.1 (2026-12-06)
+
+修复上下文压缩比较慢时被中途打断、整段重来的问题。只有 Host 需要更新；各客户端与 1.23.0 相同。修复通过了单元测试，也用真实的官方 Host 库（把超时按比例缩短）确认过：还在输出的摘要不再被打断，真正停住的摘要仍会按时结束；还没有在运行中的 Host 上用真实模型试过。Fixes slow context summaries being cut off and started over. Only the Host needs updating; every client is the same as 1.23.0. The fix passed unit tests and was checked against the real official Host library (with the timeout scaled down): a summary that is still streaming is no longer cut, and one that really stops still ends on time. It has not yet been tried with a real model on a running Host.
 
 - **压缩上下文不再被首字超时打断 / Summaries are no longer cut by the first-token timeout**（[#38](https://github.com/ferretgeek/prokbot-plus/issues/38)，感谢 toRolex 的详细诊断 / thanks to toRolex for the detailed diagnosis）：原版 Host 的首字超时是 150 秒（重试时 300 秒、600 秒），压缩期间收不到摘要的进度。长对话用慢模型或高思考强度压缩时，摘要明明还在输出，也会在 150 秒、300 秒被当成没响应打断重来，耗时和 token 都翻了几倍。现在摘要里的文字和推理会像原版的摘要开始/结束事件一样重新计时，只要还在输出就不会被打断。管理页的「压缩上下文」、私聊里的 `/compact` 和对话中的自动压缩都适用；摘要内容不会出现在聊天里，重试规则不变。The official Host's first-token timeout is 150 s (300 s and 600 s on retries) and gets no progress from a summary while it runs. Summarizing a long conversation with a slow model or high reasoning effort was cut at 150 s and 300 s and started over even while the summary was still streaming, multiplying the time and tokens it took. Text and reasoning from the summary now restart the timer the same way the official summary start and end events do, so a summary is never cut while it is still streaming. This covers the "Summarize context" button on the admin page, `/compact` in a direct chat and automatic compaction during a conversation; nothing from the summary appears in the chat, and the retry rules are unchanged.
 
