@@ -198,6 +198,18 @@ Modifications made in ProkBot Plus (2026-11-07 to 2026-12-06)
      host/runtime/host-webhooks.mjs); and rerunAutomationFromCard returns
      not_offered for webhook-triggered automations
      (host/server/client-compat-api.mjs).
+   - Admin API support for connector customInstructions: POST/PUT on
+     /admin/api/connectors and /admin/api/apps accept optional
+     customInstructions (preserving existing values when omitted, matching the
+     16,000-character string check of setMcpCustomInstructions); PATCH
+     /admin/api/apps/:id accepts instruction-only updates across remote,
+     package-imported (pluginId), and built-in connectors without closing MCP
+     sessions, probing node-stdio plugins, or bumping the runtime configuration
+     revision; built-in PUT/DELETE is rejected with 400 on legacy connector
+     routes (and bodyless DELETE no longer triggers 415); and package rebuilds
+     preserve concurrent instruction edits (host/server/connectors-store.mjs,
+     host/server/connectors.mjs, host/server/applications.mjs,
+     host/server/plugins.mjs, host/server/index.mjs).
 
 8. Linux deployment, ARM64, backup and recovery
    - host/deploy.py and host/release/: one operator entry point for checks,

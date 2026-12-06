@@ -4,6 +4,10 @@
 
 Versions start at ProkBot Plus 1.0.0; upstream ProkBot releases are listed at the end. Full notes for each version are in its [release](https://github.com/ferretgeek/prokbot-plus/releases) and the commit history.
 
+## 未发布 / Unreleased
+
+- **管理接口支持写入连接器自定义指令 / Admin API writes for connector custom instructions**：普通远程连接器在 `POST /admin/api/connectors`、`POST /admin/api/apps` 与 `PUT /admin/api/connectors/:id`、`PUT /admin/api/apps/:id` 时可传入 `customInstructions`（省略时保留原值，兼容现有管理表单；传空字符串清空；非字符串或超过 16,000 字符返回 400）。`PATCH /admin/api/apps/:id` 现支持单独更新 `{"customInstructions": "..."}`，覆盖普通、包导入（`pluginId`）与内置应用，不关闭活跃 MCP 会话、不探测 `node-stdio` 插件、也不递增配置版本触发整套 MCP 重启；包导入应用的 `PUT` 保持 409，内置应用的 `PUT`/`DELETE` 在两套路径均返回 400（修复无请求体 `DELETE /admin/api/connectors/:id` 误报 415），且包重建期间保留并发写入的指令。只需更新 Host。Remote connector definitions sent to `POST /admin/api/connectors`, `POST /admin/api/apps`, `PUT /admin/api/connectors/:id`, and `PUT /admin/api/apps/:id` now accept `customInstructions` (omitting it preserves the existing value for Admin UI compatibility, `""` clears it, and non-strings or strings longer than 16,000 characters return 400). `PATCH /admin/api/apps/:id` now accepts `{"customInstructions": "..."}` alone across remote, package-imported (`pluginId`), and built-in connectors without closing active MCP sessions, probing `node-stdio` plugins, or bumping the runtime configuration revision. Package `PUT` keeps returning 409, built-in `PUT`/`DELETE` returns 400 on both admin prefixes (with bodyless `DELETE /admin/api/connectors/:id` no longer failing with 415), and package rebuilds preserve concurrent instruction updates. Only the Host needs updating.
+
 ## ProkBot Plus 1.25.3 (2026-12-06)
 
 在管理页停用、删除或修改 Webhook 后，Bot 里对应的自动任务会跟着同步了。只有 Host 需要更新；各客户端与 1.23.0 相同。改动通过了单元测试（真实的 Webhook 服务代码和模拟的 Bot 自动任务接口），还没有在运行中的 Host 上试过。After a webhook is disabled, deleted or edited in Host administration, the Bot's matching automation now follows. Only the Host needs updating; every client is the same as 1.23.0. The changes passed unit tests (the real webhook service code with a simulated Bot automation interface), but have not yet been tried on a running Host.
