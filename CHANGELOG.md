@@ -4,6 +4,10 @@
 
 Versions start at ProkBot Plus 1.0.0; upstream ProkBot releases are listed at the end. Full notes for each version are in its [release](https://github.com/ferretgeek/prokbot-plus/releases) and the commit history.
 
+## 未发布 / Unreleased
+
+- **MCP 工具错误详情 / MCP tool error details**（[#36](https://github.com/ferretgeek/prokbot-plus/issues/36)）：远端 MCP 调用在 HTTP 404 会话重连后再次失败时，不再丢弃二次调用的真实错误；远端返回 `McpError` 时，第一行保持原保守警示语不变，另起一行附加 `远端返回：<摘要>`（单行清洗、剥离控制字符并限长 ≤ 300 字符，不透传 `error.data`、堆栈或底层 HTTP/网络传输细节）；内置 `app-builder` 仅在写入前抛出受控 4xx `HttpError` 时直接返回校验或冲突提示，`submit_application` 进入 `publish`/`update` 写入阶段后的失败以及 5xx / 非 `HttpError` 均回退保守错误文案。只需更新 Host。When a remote MCP call fails again after an HTTP 404 session reconnect, `ConnectorMcp` now keeps the retry error instead of discarding it; for remote `McpError` failures, it keeps the conservative side-effect warning on the first line and appends a second line (`远端返回：<summary>`) sanitized to a single line of at most 300 characters without exposing `error.data`, stack traces, or transport/HTTP details; for the built-in `app-builder`, controlled pre-write 4xx `HttpError` validation or conflict messages are returned directly while post-write `publish`/`update` failures, 5xx errors, and non-`HttpError` failures fall back to the generic warning. Only the Host needs updating.
+
 ## ProkBot Plus 1.25.1 (2026-12-06)
 
 修复上下文压缩比较慢时被中途打断、整段重来的问题。只有 Host 需要更新；各客户端与 1.23.0 相同。修复通过了单元测试，也用真实的官方 Host 库（把超时按比例缩短）确认过：还在输出的摘要不再被打断，真正停住的摘要仍会按时结束；还没有在运行中的 Host 上用真实模型试过。Fixes slow context summaries being cut off and started over. Only the Host needs updating; every client is the same as 1.23.0. The fix passed unit tests and was checked against the real official Host library (with the timeout scaled down): a summary that is still streaming is no longer cut, and one that really stops still ends on time. It has not yet been tried with a real model on a running Host.
