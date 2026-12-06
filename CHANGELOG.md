@@ -4,9 +4,11 @@
 
 Versions start at ProkBot Plus 1.0.0; upstream ProkBot releases are listed at the end. Full notes for each version are in its [release](https://github.com/ferretgeek/prokbot-plus/releases) and the commit history.
 
-## 未发布 / Unreleased
+## ProkBot Plus 1.25.5 (2026-12-07)
 
-- **修复桌面端 HTML 附件预览 / Fix desktop HTML attachment previews**（[#42](https://github.com/ferretgeek/prokbot-plus/issues/42)）：macOS、Windows 和 Linux 现在可以预览待上传和 Host 上的 `.html` / `.htm` 附件。预览沿用原版沙箱策略，禁止联网和跳转到外部页面。macOS, Windows, and Linux can now preview staged and Host `.html` / `.htm` attachments. Previews use the official sandbox policy and block network access and navigation to external pages.
+修复桌面客户端里 HTML 附件预览一片空白的问题。只有 Windows、Mac 和 Linux 客户端需要更新，用新的 Windows、Mac 或 Linux 包重新生成客户端即可；Host、iOS、Android 和网页版不变，Host 与 1.25.4 相同。贡献者在 macOS（Apple 芯片，官方 1.7.0）上从配对、对话到点开附件预览完整测过；Linux x64 客户端在虚拟显示里实际加载过预览页；Windows 版通过了单元测试和生成校验，还没有实际运行。Fixes HTML attachment previews showing a blank page in the desktop clients. Only the Windows, Mac and Linux clients need updating: rebuild the client with the new Windows, Mac or Linux package. The Host, iOS, Android and the web client are unchanged, and the Host is the same as in 1.25.4. The contributor tested the whole flow on macOS (Apple Silicon, official 1.7.0), from pairing and chatting to opening an attachment preview; the Linux x64 client loaded previews in a virtual display; the Windows client passed unit tests and the build checks but has not been run yet.
+
+- **桌面端可以预览 HTML 附件了 / Desktop clients can preview HTML attachments**（[#42](https://github.com/ferretgeek/prokbot-plus/issues/42)、[#44](https://github.com/ferretgeek/prokbot-plus/pull/44)，感谢 toRolex / thanks to toRolex）：以前在 macOS、Windows 和 Linux 客户端里点开 `.html` / `.htm` 附件，预览页签只有一片白。现在待上传的和 Host 上的 HTML 附件都能正常预览，并且只在当前连接的工作区窗口里可用。预览沿用原版的沙箱规则：页面里的脚本可以运行，但不能联网，也不能跳到外部网页（点外部链接会显示错误页）。焦点在预览页里时，客户端的快捷键暂时不起作用。Android 和网页版的同类问题在 [#43](https://github.com/ferretgeek/prokbot-plus/issues/43) 跟踪。Opening an `.html` / `.htm` attachment in the macOS, Windows or Linux client used to show a blank Preview tab. Staged and Host HTML attachments now preview normally, only in the window of the connected workspace. Previews follow the official sandbox rules: scripts in the page run, but the page cannot reach the network or move to an outside web page (clicking an outside link shows an error page). While focus is inside the preview, the client's keyboard shortcuts do not work yet. The same problem in Android and the web client is tracked in [#43](https://github.com/ferretgeek/prokbot-plus/issues/43).
 
 ## ProkBot Plus 1.25.4 (2026-12-06)
 
