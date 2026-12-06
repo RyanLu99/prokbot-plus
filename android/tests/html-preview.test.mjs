@@ -8,7 +8,6 @@ import { join } from 'node:path';
 import test from 'node:test';
 import { pathToFileURL } from 'node:url';
 import { androidIndexHtml, wrapPreload } from '../patchers/patch.mjs';
-import { webIndexHtml } from '../../web/patchers/patch.mjs';
 
 const client = new URL('../client/', import.meta.url);
 const desktop = new URL('../../mac/clients/desktop/', import.meta.url);
@@ -378,6 +377,12 @@ test('real Firefox isolates sanitized srcdoc with zero leaks and keeps clicked f
     let report = null;
     const reported = Promise.withResolvers();
     let origin = '';
+    // The Android release package has no web/; there the Android entry page carries the CSP instead.
+    const webPatcher = await import('../../web/patchers/patch.mjs').catch(error => {
+      if (error?.code === 'ERR_MODULE_NOT_FOUND') return null;
+      throw error;
+    });
+    const indexHtml = webPatcher?.webIndexHtml ?? androidIndexHtml;
 
     const server = createServer((req, res) => {
       const url = new URL(req.url, origin || 'http://127.0.0.1');
@@ -391,9 +396,9 @@ test('real Firefox isolates sanitized srcdoc with zero leaks and keeps clicked f
         const basePage = '<!doctype html><html><head>' +
           '<meta http-equiv="Content-Security-Policy" content="default-src \'self\'; script-src \'self\'; style-src \'self\' \'unsafe-inline\'; img-src \'self\' data: blob:; connect-src \'self\' ws: sand-media:; frame-src sand-html-preview: sand-canvas: sand-mcp-app: sand-visualization:;">' +
           '<script type="module" crossorigin src="./assets/index-fixture.js"></script></head><body></body></html>';
-        // Confirm both patchers preserve a valid CSP entry; serve the web-patched CSP with our harness script.
+        // Confirm the patchers preserve a valid CSP entry; serve the patched CSP with our harness script.
         assert.match(androidIndexHtml(basePage), /frame-src sand-html-preview:/);
-        const patched = webIndexHtml(basePage)
+        const patched = indexHtml(basePage)
           .replace(/<script\b[^>]*>[\s\S]*?<\/script>/g, '')
           .replace(/<link\b[^>]*>/g, '')
           .replace('</head>', '<script type="module" src="/harness.js"></script></head>');
