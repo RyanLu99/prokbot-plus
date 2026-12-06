@@ -640,7 +640,7 @@ test('simultaneous definition and enabled changes sync name/prompt on next event
 });
 
 test('reconciling a deleted webhook cleans up mapping when its Bot no longer exists', async t => {
-  const agents = [{ id: AGENT_ID }];
+  const agents = [{ id: AGENT_ID }, { id: AGENT_ID_2 }];
   const { transcript, baseUrl, admin, startWorker, readMappings } = await createHarness(t, { agents });
   const worker = await startWorker();
 
@@ -652,16 +652,124 @@ test('reconciling a deleted webhook cleans up mapping when its Bot no longer exi
   assert.ok((await readMappings()).mappings[hook.id]);
 
   // Simulate Bot deleted: agent removed from listAgentsSync and getAgentAutomations throws.
-  agents.length = 0;
   const origGet = transcript.getAgentAutomations;
   transcript.getAgentAutomations = async agentId => {
     if (!agents.some(a => a.id === agentId)) throw new Error(`Agent not found: ${agentId}`);
     return origGet(agentId);
   };
-
   assert.equal((await admin('DELETE', `/admin/api/webhooks/${hook.id}`)).status, 200);
+
+  // Right after a Host restart the roster cache is still empty, which says nothing about the Bot.
+  agents.length = 0;
+  await worker.tick();
+  assert.ok((await readMappings()).mappings[hook.id], 'an empty roster must not count as a deleted Bot');
+
+  agents.push({ id: AGENT_ID_2 });
   await worker.tick();
   assert.equal((await readMappings()).mappings[hook.id], undefined);
+});
+
+test('reconcile leaves alone a routine that reused a stale automation ID', async t => {
+  const { webhooks, transcript, baseUrl, admin, startWorker, readMappings } = await createHarness(t);
+  const worker = await startWorker();
+  const create = async name => (await admin('POST', '/admin/api/webhooks', {
+    name, agentId: AGENT_ID, prompt: `Handle ${name}`, eventTypes: [], ratePerMinute: 30, enabled: true,
+  })).body;
+  const hookA = await create('Reused Id A'), hookB = await create('Reused Id B');
+  for (const [hook, eventId] of [[hookA, 'ev-reuse-a'], [hookB, 'ev-reuse-b']]) {
+    assert.equal((await sendSignedWebhook(baseUrl, hook.id, hook.key, eventId, { type: 'push' })).status, 202);
+    await worker.tick();
+  }
+  const { mappings } = await readMappings();
+  const staleId = mappings[hookA.id].id;
+  // The original Host derives automation IDs from names cut to 48 characters: once the client deletes A's
+  // routine, B's routine can end up under the ID that A's mapping still holds.
+  const list = transcript.byAgent.get(AGENT_ID);
+  list.splice(list.findIndex(item => item.id === staleId), 1);
+  list.find(item => item.id === mappings[hookB.id].id).id = staleId;
+  const routineB = () => transcript.byAgent.get(AGENT_ID).find(item => item.name.endsWith(` · ${hookB.id.slice(0, 8)}`));
+
+  assert.equal((await admin('PUT', `/admin/api/webhooks/${hookA.id}`, { ...hookA, enabled: false })).status, 200);
+  await worker.tick();
+  assert.equal(routineB().isEnabled, true);
+  assert.equal((await readMappings()).mappings[hookA.id], undefined);
+
+  assert.equal((await admin('DELETE', `/admin/api/webhooks/${hookA.id}`)).status, 200);
+  await worker.tick();
+  assert.ok(routineB());
+
+  assert.equal((await sendSignedWebhook(baseUrl, hookB.id, hookB.key, 'ev-reuse-b2', { type: 'push' })).status, 202);
+  await worker.tick();
+  assert.equal(webhooks.store.value.events.find(e => e.eventId === 'ev-reuse-b2').state, 'completed');
+});
+
+test('legacy cleanup without agentId deletes only the routine that carries the deleted webhook marker', async t => {
+  const { dir, transcript, startWorker, readMappings } = await createHarness(t);
+  const keptHookId = 'abababab-0000-4000-8000-000000000001', deletedHookId = 'cdcdcdcd-0000-4000-8000-000000000002';
+  // Same long name on two Bots gives both routines the same ID in the original Host.
+  const routine = hookId => ({ id: 'production-deployment-notifications-for-main-clu', name: `Production deployment notifications for main cluster · ${hookId.slice(0, 8)}`,
+    prompt: 'Deploy', trigger: { type: 'webhook' }, isEnabled: true });
+  transcript.byAgent.set(AGENT_ID, [routine(keptHookId)]);
+  transcript.byAgent.set(AGENT_ID_2, [routine(deletedHookId)]);
+  await writeFile(join(dir, 'webhook-automations.json'), JSON.stringify({
+    version: 1,
+    mappings: { [deletedHookId]: { id: 'production-deployment-notifications-for-main-clu', revision: 'legacy' } },
+  }));
+
+  await startWorker();
+  assert.equal(transcript.byAgent.get(AGENT_ID).length, 1, 'the other Bot keeps its routine');
+  assert.equal(transcript.byAgent.get(AGENT_ID_2).length, 0);
+  assert.deepEqual((await readMappings()).mappings, {});
+});
+
+test('a due reconcile runs while the model is not ready and before claiming waiting events', async t => {
+  let clock = 5_000_000;
+  const { webhooks, transcript, baseUrl, admin, context, startWorker, readMappings } = await createHarness(t);
+  const worker = await startWorker({ reconcileInterval: 30_000, now: () => clock });
+  const create = async name => (await admin('POST', '/admin/api/webhooks', {
+    name, agentId: AGENT_ID, prompt: `Handle ${name}`, eventTypes: [], ratePerMinute: 30, enabled: true,
+  })).body;
+  const hookA = await create('Cadence A'), hookB = await create('Cadence B');
+  assert.equal((await sendSignedWebhook(baseUrl, hookA.id, hookA.key, 'ev-due-a', { type: 'push' })).status, 202);
+  await worker.tick();
+  const autoA = (await readMappings()).mappings[hookA.id].id;
+  const routineA = () => transcript.byAgent.get(AGENT_ID).find(item => item.id === autoA);
+
+  const turns = context.deps['turn-execution'];
+  turns.isRunReady = async () => false;
+  assert.equal((await admin('PUT', `/admin/api/webhooks/${hookA.id}`, { ...hookA, enabled: false })).status, 200);
+  clock += 30_000;
+  await worker.tick();
+  assert.equal(routineA().isEnabled, false);
+
+  turns.isRunReady = async () => true;
+  for (const eventId of ['ev-due-b1', 'ev-due-b2']) {
+    assert.equal((await sendSignedWebhook(baseUrl, hookB.id, hookB.key, eventId, { type: 'push' })).status, 202);
+  }
+  assert.equal((await admin('DELETE', `/admin/api/webhooks/${hookA.id}`)).status, 200);
+  clock += 30_000;
+  await worker.tick();
+  assert.equal(routineA(), undefined);
+  assert.equal((await readMappings()).mappings[hookA.id], undefined);
+  assert.equal(webhooks.store.value.events.find(e => e.eventId === 'ev-due-b1').state, 'completed');
+});
+
+test('a webhook state reply without a hook list changes nothing', async t => {
+  const { transcript, baseUrl, admin, logs, call, startWorker, readMappings } = await createHarness(t);
+  let broken = false;
+  const worker = await startWorker({ customCall: async (method, body) => (broken && method === 'state' ? {} : call(method, body)) });
+  const hook = (await admin('POST', '/admin/api/webhooks', {
+    name: 'Malformed State', agentId: AGENT_ID, prompt: 'Run', eventTypes: [], ratePerMinute: 30, enabled: true,
+  })).body;
+  assert.equal((await sendSignedWebhook(baseUrl, hook.id, hook.key, 'ev-malformed', { type: 'push' })).status, 202);
+  await worker.tick();
+  const autoId = (await readMappings()).mappings[hook.id].id;
+
+  broken = true;
+  await worker.tick();
+  assert.ok(transcript.byAgent.get(AGENT_ID).find(item => item.id === autoId));
+  assert.ok((await readMappings()).mappings[hook.id]);
+  assert.ok(logs.some(message => message.includes('unexpected webhook state')));
 });
 
 test('admin edits preserve client-side disabled state while explicit false->true re-enable restores it', async t => {
@@ -725,6 +833,34 @@ test('admin edits preserve client-side disabled state while explicit false->true
   assert.equal((await transcript.getAgentAutomations(AGENT_ID)).find(a => a.id === autoId).isEnabled, true);
   assert.equal(runCount(), 2);
   assert.equal(webhooks.store.value.events.find(e => e.eventId === 'ev-e5').state, 'completed');
+});
+
+test('closing the worker does not wait for a webhook run still in progress', async t => {
+  const dir = await mkdtemp(join(tmpdir(), 'grokbot-webhooks-close-'));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const hook = { id: 'ffffffff-0000-4000-8000-000000000001', agentId: AGENT_ID, name: 'Slow', prompt: 'Run', enabled: true, revision: 'r1' };
+  const automation = { id: 'auto-slow', name: `Slow · ${hook.id.slice(0, 8)}`, prompt: 'Run', isEnabled: true, trigger: { type: 'webhook' } };
+  let started;
+  const running = new Promise(resolve => { started = resolve; });
+  const transcript = {
+    async getAgentAutomations() { return [structuredClone(automation)]; },
+    async runServerAutomationForEvent() { started(); return new Promise(() => {}); },
+  };
+  const call = async method => method === 'claim'
+    ? { event: { id: 'e-slow', eventId: 'ev-slow', runUuid: 'run-slow', body: '{}', digest: 'd', type: '', receivedAt: 0 }, hook }
+    : method === 'state' ? { hooks: [hook] } : null;
+  const context = {
+    deps: { transcript, 'turn-execution': { async isRunReady() { return true; } } },
+    host: { log() {} },
+    onStop() {},
+  };
+  const worker = await startLocalWebhooks(context, { call, interval: 600_000, directory: dir });
+  await running;
+  const outcome = await Promise.race([
+    worker.close().then(() => 'closed'),
+    new Promise(resolve => { setTimeout(resolve, 1000, 'waiting').unref(); }),
+  ]);
+  assert.equal(outcome, 'closed');
 });
 
 const serverDependencies = existsSync(new URL('../server/node_modules/ws/package.json', import.meta.url));

@@ -5,11 +5,13 @@ import { JsonStore } from '../server/storage.mjs';
 
 const markerFor = hookId => ` · ${hookId.slice(0, 8)}`;
 const automationNameFor = hook => `${hook.name.slice(0, 60)}${markerFor(hook.id)}`;
+// Original automation IDs are the name cut to 48 characters and unique only within one Bot, so a long
+// name loses the marker and a deleted routine's ID can be reused; a stored ID counts only with the marker.
+const ownedBy = (item, hookId) => Boolean(item?.name?.endsWith(markerFor(hookId)) && item?.trigger?.type === 'webhook');
 const findInDefinitions = (definitions, hookId, storedId) => {
   if (!Array.isArray(definitions)) return null;
-  const marker = markerFor(hookId);
-  return (storedId ? definitions.find(item => item?.id === storedId) : null)
-    ?? definitions.find(item => item?.name?.endsWith(marker) && item?.trigger?.type === 'webhook')
+  return (storedId ? definitions.find(item => item?.id === storedId && ownedBy(item, hookId)) : null)
+    ?? definitions.find(item => ownedBy(item, hookId))
     ?? null;
 };
 const normalizeAllEntry = entry => {
@@ -67,8 +69,9 @@ export async function startLocalWebhooks(context, {
     try {
       return await transcript.getAgentAutomations(agentId);
     } catch (error) {
+      // The roster cache starts empty until the Host seeds it, so an empty list proves nothing.
       const agents = await listKnownAgents(cache);
-      if (Array.isArray(agents) && !agents.some(agent => agent?.id === agentId)) return [];
+      if (Array.isArray(agents) && agents.length && !agents.some(agent => agent?.id === agentId)) return [];
       throw error;
     }
   }
@@ -94,11 +97,10 @@ export async function startLocalWebhooks(context, {
       const definitions = await getAgentAutomationsForReconcile(stored.agentId, cache);
       return { agentId: stored.agentId, automation: findInDefinitions(definitions, hookId, stored.id), lookedUp: true };
     }
-    const marker = markerFor(hookId);
     const all = await listAllLegacyDefinitions(cache);
     if (Array.isArray(all)) {
-      const match = (stored?.id ? all.find(entry => entry.automation?.id === stored.id) : null)
-        ?? all.find(entry => entry.automation?.name?.endsWith(marker) && entry.automation?.trigger?.type === 'webhook');
+      const match = (stored?.id ? all.find(entry => entry.automation?.id === stored.id && ownedBy(entry.automation, hookId)) : null)
+        ?? all.find(entry => ownedBy(entry.automation, hookId));
       return match
         ? { agentId: match.agentId, automation: match.automation, lookedUp: true }
         : { agentId: null, automation: null, lookedUp: true };
@@ -178,8 +180,12 @@ export async function startLocalWebhooks(context, {
       return;
     }
     if (stopped || suspended) return;
-    if (!snapshot) { lastReconcileAt = now(); return; }
-    const hooksById = new Map((snapshot.hooks ?? []).map(hook => [hook.id, hook]));
+    if (!Array.isArray(snapshot?.hooks)) {
+      lastReconcileAt = now();
+      context.host.log('[webhooks] sync: unexpected webhook state');
+      return;
+    }
+    const hooksById = new Map(snapshot.hooks.map(hook => [hook.id, hook]));
     const cache = { allDefinitions: undefined, agents: undefined, byAgent: new Map() };
     let aborted = false;
     for (const [hookId, stored] of entries) {
@@ -245,21 +251,14 @@ export async function startLocalWebhooks(context, {
     try {
       if (pendingFinish) { await call('finish', pendingFinish); pendingFinish = null; activeId = null; }
       if (stopped || suspended) return;
-      let reconciledThisTick = false;
-      if (lastReconcileAt === null) {
-        reconciledThisTick = true;
+      // Due checks also run while events keep arriving or the model is not ready; a check with nothing to change costs one local request.
+      if (lastReconcileAt === null || now() - lastReconcileAt >= reconcileInterval) {
         await reconcile();
         if (stopped || suspended) return;
       }
       if (!await context.deps['turn-execution'].isRunReady() || stopped || suspended) return;
       const claimed = await call('claim', { worker });
-      if (stopped) return;
-      if (!claimed) {
-        if (!reconciledThisTick && !suspended && (lastReconcileAt === null || now() - lastReconcileAt >= reconcileInterval)) {
-          await reconcile();
-        }
-        return;
-      }
+      if (!claimed || stopped) return;
       const { event, hook } = claimed;
       // A response lost after claiming remains owned by this worker; execution starts only here.
       if (activeId === event.id) return;
@@ -290,6 +289,7 @@ export async function startLocalWebhooks(context, {
 
   timer = setInterval(() => void tick(), interval); timer.unref();
   const api = { tick, suspend() { suspended = true; }, resume() { suspended = false; void tick(); },
-    async close() { stopped = true; clearInterval(timer); await activeTick; await mappings.tail; } };
+    // Extension teardowns run one after another, so stopping never waits for a webhook run still in progress.
+    async close() { stopped = true; clearInterval(timer); await mappings.tail; } };
   context.onStop(() => api.close()); void tick(); return api;
 }
