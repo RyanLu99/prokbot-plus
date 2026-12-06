@@ -4,6 +4,10 @@
 
 Versions start at ProkBot Plus 1.0.0; upstream ProkBot releases are listed at the end. Full notes for each version are in its [release](https://github.com/ferretgeek/prokbot-plus/releases) and the commit history.
 
+## 未发布 / Unreleased
+
+- **Webhook 自动化状态同步与重跑边界 / Webhook automation state sync and rerun guard**（[#37](https://github.com/ferretgeek/prokbot-plus/issues/37)）：停用或删除已映射的 Webhook 后（外部 HTTP 入口原本已是 fail-closed），Host 运行时通过只读 `/internal/webhooks/state`（启动时与空闲每 30 秒，不含密钥与提示词）对账并停用或删除对应 Bot 自动化、清理 `webhook-automations.json` 映射（记录 `agentId` 与 `enabled` 并兼容旧映射反查）；编辑限流/事件类型不再刷新定义版本，编辑名称或提示词时保留客户端手动关停状态，仅在管理端由停用改为启用时恢复启用；`rerunAutomationFromCard` 对 Webhook 类型自动化返回 `not_offered` 而不转发 `runAgentAutomationNow`（已停用的非 Webhook 自动化保持与官方立即运行一致）。只需更新 Host。After disabling or deleting a mapped webhook (whose external HTTP entry was already fail-closed), the Host runtime reconciles via read-only `/internal/webhooks/state` (at startup and every 30 s while idle, without keys or prompts) to disable or delete the corresponding Bot automation and clean up `webhook-automations.json` (storing `agentId` and `enabled` with legacy lookup fallback); rate-limit and event-type edits no longer bump the definition revision, name/prompt edits preserve a client-side disabled automation, and only an explicit admin disabled-to-enabled transition re-enables it; `rerunAutomationFromCard` returns `not_offered` for webhook-triggered automations instead of forwarding `runAgentAutomationNow` (disabled non-webhook automations stay aligned with official run-now behavior). Only the Host needs updating.
+
 ## ProkBot Plus 1.25.1 (2026-12-06)
 
 修复上下文压缩比较慢时被中途打断、整段重来的问题。只有 Host 需要更新；各客户端与 1.23.0 相同。修复通过了单元测试，也用真实的官方 Host 库（把超时按比例缩短）确认过：还在输出的摘要不再被打断，真正停住的摘要仍会按时结束；还没有在运行中的 Host 上用真实模型试过。Fixes slow context summaries being cut off and started over. Only the Host needs updating; every client is the same as 1.23.0. The fix passed unit tests and was checked against the real official Host library (with the timeout scaled down): a summary that is still streaming is no longer cut, and one that really stops still ends on time. It has not yet been tried with a real model on a running Host.
