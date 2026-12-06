@@ -186,6 +186,16 @@ Modifications made in ProkBot Plus (2026-11-07 to 2026-12-06)
      so a slow summary that keeps streaming is no longer cut and restarted as
      a first-token stall; nothing reaches the chat and retry state is
      unchanged (withSummaryStreamProgress in turn-continuity.mjs).
+   - Webhook automation sync and rerun guard: read-only /internal/webhooks/state
+     (without keys or prompts, polled at startup and every 30 s while idle)
+     reconciles disabled and deleted webhooks against Bot-side automations and
+     cleans up webhook-automations.json (saving agentId and enabled with legacy
+     lookup fallback); edits that do not re-enable a webhook preserve a
+     client-disabled automation without rewriting on rate/event-type-only
+     changes (host/server/webhooks.mjs, host/server/index.mjs,
+     host/runtime/host-webhooks.mjs); and rerunAutomationFromCard returns
+     not_offered for webhook-triggered automations
+     (host/server/client-compat-api.mjs).
 
 8. Linux deployment, ARM64, backup and recovery
    - host/deploy.py and host/release/: one operator entry point for checks,
