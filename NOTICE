@@ -190,7 +190,9 @@ Modifications made in ProkBot Plus (2026-11-07 to 2026-12-06)
      (without keys or prompts, polled at startup and every 30 s while idle)
      reconciles disabled and deleted webhooks against Bot-side automations and
      cleans up webhook-automations.json (saving agentId and enabled with legacy
-     lookup fallback); edits that do not re-enable a webhook preserve a
+     lookup fallback), touching only routines that still carry the webhook's
+     name marker and never waiting for a run in progress when the Host stops;
+     edits that do not re-enable a webhook preserve a
      client-disabled automation without rewriting on rate/event-type-only
      changes (host/server/webhooks.mjs, host/server/index.mjs,
      host/runtime/host-webhooks.mjs); and rerunAutomationFromCard returns
