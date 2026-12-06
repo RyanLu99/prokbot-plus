@@ -4,6 +4,10 @@
 
 Versions start at ProkBot Plus 1.0.0; upstream ProkBot releases are listed at the end. Full notes for each version are in its [release](https://github.com/ferretgeek/prokbot-plus/releases) and the commit history.
 
+## 未发布 / Unreleased
+
+- **修复桌面端 HTML 附件预览 / Fix desktop HTML attachment previews**（[#42](https://github.com/ferretgeek/prokbot-plus/issues/42)）：macOS、Windows 和 Linux 现在可以预览待上传和 Host 上的 `.html` / `.htm` 附件。预览沿用原版沙箱策略，禁止联网和跳转到外部页面。macOS, Windows, and Linux can now preview staged and Host `.html` / `.htm` attachments. Previews use the official sandbox policy and block network access and navigation to external pages.
+
 ## ProkBot Plus 1.25.4 (2026-12-06)
 
 Host 的管理接口现在可以修改应用的自定义指令了，另外修复了旧的连接器接口会把内置应用改坏、让管理服务起不来的问题。只有 Host 需要更新；各客户端与 1.23.0 相同。改动通过了单元测试（真实的管理服务代码，包括本机 HTTP 请求），还没有在运行中的 Host 上试过。The Host admin API can now change an app's custom instructions, and the older connector API can no longer break the built-in app and stop the management service from starting. Only the Host needs updating; every client is the same as 1.23.0. The changes passed unit tests (the real management service code, including local HTTP requests), but have not yet been tried on a running Host.

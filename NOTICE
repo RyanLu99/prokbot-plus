@@ -15,7 +15,7 @@ modifications below. The noncommercial conditions also apply to everything
 ProkBot Plus adds; none of it is offered under terms that allow commercial use.
 CHANGELOG.md lists the changes by release.
 
-Modifications made in ProkBot Plus (2026-11-07 to 2026-12-06)
+Modifications made in ProkBot Plus (2026-11-07 to 2026-12-07)
 --------------------------------------------------------------
 
 1. Windows x64 client (new)
@@ -43,6 +43,8 @@ Modifications made in ProkBot Plus (2026-11-07 to 2026-12-06)
      connect.css, native-provider.mjs, codex-bridge.mjs, codex-process.mjs,
      local-exec.mjs (UTF-8 command output on Windows, linux- machine ID on
      Linux) and attachments.mjs (POSIX Host image paths).
+   - html-preview.mjs: sandboxed previews of staged and Host HTML
+     attachments, restricted to the active workspace.
    - The 1.1.0 interfaces: per-edge RPC registration and window visibility
      events (main.mjs, local-services.mjs), dictation through the Host
      (dictation.mjs), search mapping (gateway.mjs) and startup defaults.
