@@ -73,6 +73,8 @@ Modifications made in ProkBot Plus (2026-11-07 to 2026-12-07)
      computer view frame with fresh tickets, a phone layout after the official
      phone app, an anchor positioning fallback, compatibility functions for
      older WebView builds (compat.js) and the connection page.
+   - android/client/html-preview.js: sandboxed static previews of staged and
+     Host HTML attachments (shared with the web client).
    - android/patchers/: builds the APK from the user's own official Windows
      installer (1.1.0 by default, 0.71.2 as a fallback), signs it with
      APK Signature Scheme v2 using a key created for the user, and applies a
@@ -100,8 +102,9 @@ Modifications made in ProkBot Plus (2026-11-07 to 2026-12-07)
      the deploy.py options --web-port and --web-public-url, the web client
      address for instances from earlier releases, port conflict checks before
      update and recover, and browser tests of the new origin.
-   - android/client/: a Safari ResizeObserver shim (compat.js) and deep links
-     that wait for the Bot list (bridge.js), shared with Android.
+   - android/client/: a Safari ResizeObserver shim (compat.js), deep links
+     that wait for the Bot list (bridge.js) and sandboxed static HTML
+     attachment previews (html-preview.js), shared with Android.
 
 5. Model API formats and routing
    - New Anthropic Messages and OpenAI Responses adapters next to OpenAI Chat:
