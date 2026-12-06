@@ -942,26 +942,38 @@ test("built-in app-builder surfaces controlled 4xx HttpError messages while fall
   assert.equal(postPublish404.isError, true);
   assert.equal(postPublish404.content[0].text, GENERIC_CALL_ERROR);
 
-  // Failures inside publish() after state has already been written (blank SKILL.md / newline name) must fall back
-  const blankSkillSubmit = await connectors.mcp.call(BUILDER_ID, "submit_application", {
-    package: {
-      ...validPkg,
-      id: "demo-blank-skill",
-      files: [{ path: "SKILL.md", encoding: "utf8", content: "   \n" }],
-    },
+  // Packages whose skills or connector would fail after publish() stores them are rejected before anything is written
+  for (const [label, pkg, message] of [
+    ["blank SKILL.md", { ...validPkg, id: "demo-blank-skill", files: [{ path: "SKILL.md", encoding: "utf8", content: "   \n" }] }, "SKILL.md is required"],
+    ["newline name", { ...validPkg, id: "demo-newline-name", name: "Line1\nLine2" }, "名称格式无效"],
+  ]) {
+    for (const tool of ["validate_application", "submit_application"]) {
+      const res = await connectors.mcp.call(BUILDER_ID, tool, { package: pkg });
+      assert.equal(res.isError, true, `${label} ${tool}`);
+      assert.equal(res.content[0].text, message, `${label} ${tool}`);
+    }
+    // Host administration imports publish directly
+    await assert.rejects(plugins.publish(pkg), (error) => error instanceof HttpError && error.status === 400 && error.message === message);
+    assert.equal(plugins.store.value.plugins.some((item) => item.id === pkg.id), false, label);
+    assert.equal(connectors.store.data.connectors.some((row) => row.id === pkg.id), false, label);
+  }
+  const another = await connectors.mcp.call(BUILDER_ID, "submit_application", {
+    package: { ...validPkg, id: "demo-after-rejected" },
   });
-  assert.equal(blankSkillSubmit.isError, true);
-  assert.equal(blankSkillSubmit.content[0].text, GENERIC_CALL_ERROR);
+  assert.equal(another.isError, undefined);
 
-  const newlineNameSubmit = await connectors.mcp.call(BUILDER_ID, "submit_application", {
-    package: {
-      ...validPkg,
-      id: "demo-newline-name",
-      name: "Line1\nLine2",
-    },
+  // A 4xx HttpError inside publish() after the package is stored still falls back to the conservative warning
+  const origSync = plugins.sync.bind(plugins);
+  plugins.sync = async () => {
+    throw new HttpError(409, "Skill belongs to another source");
+  };
+  const publishLate409 = await connectors.mcp.call(BUILDER_ID, "submit_application", {
+    package: { ...validPkg, id: "demo-sync-409" },
   });
-  assert.equal(newlineNameSubmit.isError, true);
-  assert.equal(newlineNameSubmit.content[0].text, GENERIC_CALL_ERROR);
+  plugins.sync = origSync;
+  assert.equal(publishLate409.isError, true);
+  assert.equal(publishLate409.content[0].text, GENERIC_CALL_ERROR);
+  assert.equal(plugins.store.value.plugins.some((item) => item.id === "demo-sync-409"), true);
 
   for (const thrown of [
     new HttpError(500, "internal storage failure"),

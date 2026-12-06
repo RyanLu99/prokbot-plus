@@ -171,6 +171,10 @@ Modifications made in ProkBot Plus (2026-11-07 to 2026-12-06)
      built-in app-builder while wrapping submit_application publish/update
      failures and falling back on 5xx and non-HttpError failures
      (host/server/connectors-mcp.mjs, host/server/applications.mjs).
+   - Application packages are checked against the connector and bundled skill
+     rules before publishing stores them, so a package that cannot be
+     installed is rejected instead of being stored half-way and breaking
+     every later plugin sync (host/server/plugins.mjs).
    - Voice-call turns reach the caller: while voice calls are enabled, the
      parent base prompt states that a hidden voice-call request is answered
      in plain text (host/runtime/prompt-runtime.mjs); the empty-response retry
