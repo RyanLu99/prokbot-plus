@@ -4,6 +4,10 @@
 
 Versions start at ProkBot Plus 1.0.0; upstream ProkBot releases are listed at the end. Full notes for each version are in its [release](https://github.com/ferretgeek/prokbot-plus/releases) and the commit history.
 
+## 未发布 / Unreleased
+
+- **网页版和 Android 支持静态预览 HTML 附件 / Static HTML attachment previews on Web and Android**（[#43](https://github.com/ferretgeek/prokbot-plus/issues/43)）：网页版和 Android 客户端现在可以预览待发送和 Host 上的 `.html` / `.htm` 附件。由于 `srcdoc` 继承主界面 CSP 并运行在 `sandbox=""` 隔离下，内联脚本不会执行，仅渲染静态内容（HTML、CSS、SVG 和内嵌 `data:` 媒体）；包含脚本或图表的交互式页面仍可在「来源」中查看、下载后用浏览器打开，或在桌面客户端中预览。无需改动 Host 路由，也无需重建 Android 外壳 APK。Web and Android clients can now preview staged and Host `.html` / `.htm` attachments. Because `srcdoc` inherits the main interface's CSP and runs with `sandbox=""`, inline scripts do not execute and previews render static content only (HTML, CSS, SVG, and embedded `data:` media); interactive pages with scripts or charts can still be viewed in Source, downloaded and opened in a browser, or previewed on a desktop client. No Host route changes or Android shell APK rebuilds are needed.
+
 ## ProkBot Plus 1.25.5 (2026-12-07)
 
 修复桌面客户端里 HTML 附件预览一片空白的问题。只有 Windows、Mac 和 Linux 客户端需要更新，用新的 Windows、Mac 或 Linux 包重新生成客户端即可；Host、iOS、Android 和网页版不变，Host 与 1.25.4 相同。贡献者在 macOS（Apple 芯片，官方 1.7.0）上从配对、对话到点开附件预览完整测过；Linux x64 客户端在虚拟显示里实际加载过预览页；Windows 版通过了单元测试和生成校验，还没有实际运行。Fixes HTML attachment previews showing a blank page in the desktop clients. Only the Windows, Mac and Linux clients need updating: rebuild the client with the new Windows, Mac or Linux package. The Host, iOS, Android and the web client are unchanged, and the Host is the same as in 1.25.4. The contributor tested the whole flow on macOS (Apple Silicon, official 1.7.0), from pairing and chatting to opening an attachment preview; the Linux x64 client loaded previews in a virtual display; the Windows client passed unit tests and the build checks but has not been run yet.
