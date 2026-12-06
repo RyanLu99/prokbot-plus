@@ -15,7 +15,7 @@ modifications below. The noncommercial conditions also apply to everything
 ProkBot Plus adds; none of it is offered under terms that allow commercial use.
 CHANGELOG.md lists the changes by release.
 
-Modifications made in ProkBot Plus (2026-11-07 to 2026-12-05)
+Modifications made in ProkBot Plus (2026-11-07 to 2026-12-06)
 --------------------------------------------------------------
 
 1. Windows x64 client (new)
@@ -169,6 +169,11 @@ Modifications made in ProkBot Plus (2026-11-07 to 2026-12-05)
      stays off for those turns, as in the original Host (turn-continuity.mjs);
      and chat text that a voice turn sent instead of plain text is spoken
      (host/server/voice-host.mjs).
+   - Summary text and reasoning streamed during a context summary re-arm the
+     original turn deadline, as the original summary start and end events do,
+     so a slow summary that keeps streaming is no longer cut and restarted as
+     a first-token stall; nothing reaches the chat and retry state is
+     unchanged (withSummaryStreamProgress in turn-continuity.mjs).
 
 8. Linux deployment, ARM64, backup and recovery
    - host/deploy.py and host/release/: one operator entry point for checks,
