@@ -163,6 +163,18 @@ Modifications made in ProkBot Plus (2026-11-07 to 2026-12-06)
    - Remote MCP connectors evict expired HTTP 404 sessions and reconnect once
      for tool discovery and calls while never replaying non-404 errors
      (host/server/connectors-mcp.mjs).
+   - MCP tool call error handling keeps the retry error after HTTP 404 session
+     recovery, preserves the conservative side-effect warning on the first line
+     and appends a bounded single-line summary (`远端返回：<summary>`, <= 300
+     chars, never exposing error.data or transport details) for remote
+     McpErrors, and returns controlled pre-write 4xx HttpError messages for the
+     built-in app-builder while wrapping submit_application publish/update
+     failures and falling back on 5xx and non-HttpError failures
+     (host/server/connectors-mcp.mjs, host/server/applications.mjs).
+   - Application packages are checked against the connector and bundled skill
+     rules before publishing stores them, so a package that cannot be
+     installed is rejected instead of being stored half-way and breaking
+     every later plugin sync (host/server/plugins.mjs).
    - Voice-call turns reach the caller: while voice calls are enabled, the
      parent base prompt states that a hidden voice-call request is answered
      in plain text (host/runtime/prompt-runtime.mjs); the empty-response retry
